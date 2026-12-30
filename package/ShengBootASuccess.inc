@@ -15,7 +15,7 @@ struct Image {
   Copy primary, backup;
 };
 struct Workspace { Image expected, observed; };
-static_assert (kFlags < kBlock && sizeof (Image) == 9 * kBlock, "Unexpected boot metadata layout");
+static_assert (kFlags < 3 * kBlock && sizeof (Image) == 9 * kBlock, "Unexpected boot metadata layout");
 
 static bool available ()
 {
@@ -107,8 +107,11 @@ static bool syncLun (const UfsSlot &slot)
 static bool writeMetadata (const Image &image, bool backup, bool header)
 {
   const Copy &copy = backup ? image.backup : image.primary;
-  const uint32_t lba = header ? (backup ? kLast : 1U) : (backup ? kMirror : kTable);
-  const uint8_t *src = header ? copy.header : copy.entries;
+  // boot_b's attribute byte is entry 44, beyond the first 4 KiB of the entry
+  // array: write only the 4 KiB block that holds the flag byte.
+  const uint32_t entryBlock = kFlags / kBlock;
+  const uint32_t lba = header ? (backup ? kLast : 1U) : (backup ? kMirror : kTable) + entryBlock;
+  const uint8_t *src = header ? copy.header : copy.entries + entryBlock * kBlock;
   if (!available ()) return false;
   bool pooled;
   const UfsSlot slot = hostSlotTake (&pooled);
