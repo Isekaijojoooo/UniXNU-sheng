@@ -199,10 +199,13 @@ jobs:
         run: |
           # On the Intel (x86_64 macOS 26) runner image, unversioned `brew install llvm lld` (23.x) and the blacktop/tap/ipsw
           # formula (-> libheif -> aom/x265/libde265...) have no bottle and build from source for hours. There, reuse the
-          # image's prebuilt llvm@20, add lld@20 (bottled; release 20 matches llvm@20 for CLANGPDB) and fetch the static ipsw
-          # binary from its GitHub release instead of the formula. Keep the original path everywhere else.
+          # image's prebuilt llvm@20, add bottled lld@20 (release 20 matches llvm@20 for CLANGPDB) and fetch the static ipsw
+          # binary from its GitHub release instead of the formula. Homebrew no longer bottles Intel macOS 26 at all, so
+          # never let it "upgrade" the image's already-working tools (upgrading rustup alone pulls llvm/z3/python from
+          # source). Keep the original path everywhere else.
           if [ "$(uname -m)" = "x86_64" ] && [ -d "$(brew --prefix llvm@20)/bin" ]; then
-            brew install dtc cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd glslang lld@20
+            export HOMEBREW_NO_INSTALL_UPGRADE=1
+            brew install dtc cmake mtools ninja bison pkgconf unifdef openssl@3 zstd glslang lld@20
             LLVM_PREFIX=$(brew --prefix llvm@20)
             LLD_PREFIX=$(brew --prefix lld@20)
             IPSW_VER="3.1.764"
