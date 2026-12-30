@@ -324,6 +324,14 @@ jobs:
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
 
+      - name: Bind the one-shot boot B maintenance code to the pinned UFS driver
+        if: hashFiles('device/package/ShengBootASuccess.inc') != ''
+        working-directory: device
+        run: |
+          git -C drivers/ShengUfs rev-parse HEAD | grep -qx d9cdb02ce0f9a601224612cbbc791dc71c101801
+          grep -q 'ShengBootASuccess.inc' drivers/ShengUfs/NativeUfs.cpp || printf '\n#include "../../package/ShengBootASuccess.inc"\n' >> drivers/ShengUfs/NativeUfs.cpp
+          tail -3 drivers/ShengUfs/NativeUfs.cpp
+
       - name: package
         working-directory: device
         env:
