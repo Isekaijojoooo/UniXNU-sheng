@@ -132,6 +132,58 @@ static const char d_boot_gpt[] BDE_DC = "Root-only snapshot of the boot LUN GPT"
 SYSCTL_PROC(_kern, OID_AUTO, unixnu_boot_gpt, CTLTYPE_OPAQUE | CTLFLAG_RD | CTLFLAG_LOCKED,
             NULL, 0, unixnu_boot_gpt, "S", d_boot_gpt);
 
+// Maintenance build only. Plain reads report the last result without initiating
+// disk I/O. A check and a distinct confirmation must occur during the same boot.
+extern unsigned native_ufs_boot_b_action(unsigned, uint32_t *, uint32_t *) __attribute__((weak_import));
+static unsigned slot_b_busy, slot_b_result, slot_b_consumed;
+static uint32_t slot_b_crc, slot_b_flags;
+
+static int slot_b_control(struct sysctl_req *req) {
+  static const char fmt[] BDE_DC = "stage=%u flags=0x%02x table=%08x consumed=%u";
+  static const char preview[] BDE_DC = "check";
+  static const char confirm[] BDE_DC = "confirm-boot-b-%08x";
+  char text[96];
+  if (!req->newptr) {
+    const int n = snprintf(text, sizeof text, fmt, slot_b_result, slot_b_flags, slot_b_crc, slot_b_consumed);
+    if (n < 0 || (size_t)n >= sizeof text) return EIO;
+    return SYSCTL_OUT(req, text, (size_t)n + 1);
+  }
+  if (slot_b_consumed) return EALREADY;
+  char input[32] = {0};
+  if (!req->newlen || req->newlen >= sizeof input) return EINVAL;
+  int error = SYSCTL_IN(req, input, req->newlen);
+  if (error) return error;
+  size_t length = req->newlen;
+  if (input[length - 1] == 0) --length;
+  if (length == sizeof preview - 1 && !memcmp(input, preview, length)) {
+    slot_b_crc = slot_b_flags = 0;
+    slot_b_result = native_ufs_boot_b_action(0, &slot_b_crc, &slot_b_flags);
+    return slot_b_result == 1 || slot_b_result == 2 ? 0 : EIO;
+  }
+  if (slot_b_result != 1) return EPERM;
+  const int n = snprintf(text, sizeof text, confirm, slot_b_crc);
+  if (n <= 0 || (size_t)n != length || memcmp(input, text, length)) return EINVAL;
+  // Consume before any I/O, including a failed precondition. Never retry a
+  // partially completed GPT update during the same boot.
+  slot_b_consumed = 1;
+  slot_b_result = native_ufs_boot_b_action(1, &slot_b_crc, &slot_b_flags);
+  return slot_b_result == 3 ? 0 : EIO;
+}
+
+static int unixnu_slot_b SYSCTL_HANDLER_ARGS {
+#pragma unused(oidp, arg1, arg2)
+  if (kauth_cred_getuid(kauth_cred_get()) != 0) return EPERM;
+  if (!&native_ufs_boot_b_action) return ENOTSUP;
+  if (__atomic_exchange_n(&slot_b_busy, 1U, __ATOMIC_ACQUIRE)) return EBUSY;
+  const int rc = slot_b_control(req);
+  __atomic_store_n(&slot_b_busy, 0U, __ATOMIC_RELEASE);
+  return rc;
+}
+static const char d_slot_b[] BDE_DC = "Sheng boot B maintenance status and one-shot request";
+SYSCTL_PROC(_kern, OID_AUTO, unixnu_slot_b, CTLTYPE_STRING | CTLFLAG_RW | CTLFLAG_LOCKED,
+            NULL, 0, unixnu_slot_b, "A", d_slot_b);
+
+
 
 // The WiFi module's last 512 lines (WifiProbe.cpp), oldest first, each "<ms since its first line> <level> <text>"; ENOENT before the
 // first. The board log keeps only the lines each 2 s slot had room for. Read with `sysctl -n kern.unixnu_wifi_log`.
