@@ -324,6 +324,13 @@ jobs:
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
 
+      - name: Sync QcomIris to the upstream v1.1.2 pin
+        working-directory: device
+        run: |
+          git -C drivers/QcomIris fetch --depth 1 origin 3944d594347d39c4723e6fb41ac37018483e13e5 || git -C drivers/QcomIris fetch --depth 1 origin main
+          git -C drivers/QcomIris checkout --detach 3944d594347d39c4723e6fb41ac37018483e13e5
+          git -C drivers/QcomIris rev-parse HEAD | grep -qx 3944d594347d39c4723e6fb41ac37018483e13e5
+
       - name: Bind the one-shot boot B maintenance code to the pinned UFS driver
         if: hashFiles('device/package/ShengBootASuccess.inc') != ''
         working-directory: device
