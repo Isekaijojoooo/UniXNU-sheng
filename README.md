@@ -27,7 +27,7 @@ iPadOS (`27` / `26` / `17`) is unmaintained and untested recently.
 | Battery & Charge | ✅ Working | Dual-gauge, PD/MiPPS, official thermal & bypass, pogo coordination |
 | Sleep & Wake | ✅ Working | Display standby, lid/power-button sleep & wake, core PSCI wait |
 | Ambient Light | ✅ Working | QMI/SNS ALS auto-brightness |
-| Touch ID | ✅ Working | Native Touch ID (FPC1020 + `NativeTouchID` / `sheng-biometricd`, auto TA extraction) |
+| Touch ID | ✅ Working | FPC1020 with automatic TA extraction. Sign in with a password after boot or logout; Touch ID can unlock an existing session. |
 | Buttons & LED | ✅ Working | Power/volume keys, status LED |
 | Camera | ✅ Working | Virtual UVC 1.1 (`QcomCamera` via `cam=1`) |
 | Apple Services | ✅ Working | Apple ID / iCloud, Mac App Store, AirPlay, Apple Music |

@@ -27,7 +27,7 @@ iPadOS (`27` / `26` / `17`) 近期未维护，仍需测试。
 | 电池与充电 | ✅ 可用 | 双电量计，PD/MiPPS，官方温控与旁路，Pogo 协同 |
 | 休眠与唤醒 | ✅ 可用 | 息屏待机，合盖/电源键休眠唤醒，核级 PSCI 休眠 |
 | 光线传感器 | ✅ 可用 | QMI/SNS ALS 自动亮度 |
-| Touch ID | ✅ 可用 | 原生 Touch ID（FPC1020 + `NativeTouchID` / `sheng-biometricd`，自动提取 TA） |
+| Touch ID | ✅ 可用 | FPC1020，自动提取 TA。开机或注销后先用密码登录，登录后可用指纹解锁屏幕。 |
 | 按键与指示灯 | ✅ 可用 | 电源/音量键，状态 LED |
 | 摄像头 | ✅ 可用 | Virtual UVC 1.1 (物理 `QcomCamera` 需 `cam=1`) |
 | Apple 服务 | ✅ 可用 | Apple ID / iCloud，App Store，AirPlay，Apple Music |

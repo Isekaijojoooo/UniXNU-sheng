@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and sign the arm64 macOS Mesa Touch ID daemon (sheng-biometricd); never deploy."""
 from pathlib import Path
-import hashlib, os, shutil, subprocess, sys
+import hashlib, os, shutil, subprocess, sys, tempfile
 
 root = Path(__file__).resolve().parents[1]
 if len(sys.argv) != 2:
@@ -15,23 +15,28 @@ def run(*args):
     subprocess.run(list(map(str, args)), check=True)
 
 
-run(
-    'xcrun', 'clang', '-O2', '-fobjc-arc', '-Wall', '-Wextra', '-Werror',
-    '-arch', 'arm64', '-mmacosx-version-min=13.0',
-    '-I' + str(root / 'package'),
-    '-I' + str(root / 'scripts'),
-    '-I' + str(source),
-    '-F' + str(source / 'stubs'),
-    '-framework', 'Foundation',
-    '-framework', 'IOKit',
-    '-framework', 'BiometricSupport',
-    '-framework', 'BiometricKit',
-    '-framework', 'CoreGraphics',
-    '-framework', 'AppKit',
-    source / 'sheng_biometricd.m',
-    source / 'sheng_fpc_bridge.c',
-    '-o', out / 'sheng-biometricd',
-)
+# Apply the board's session policy without modifying NativeTouchID or a source override.
+with tempfile.TemporaryDirectory(prefix='sheng-touchid-') as tmp:
+    daemon = Path(tmp) / 'sheng_biometricd.m'
+    shutil.copyfile(source / daemon.name, daemon)
+    run('patch', '-d', tmp, '-f', '-F', '0', '-p1', '-i', root / 'package/TouchIDSession.patch')
+    run(
+        'xcrun', 'clang', '-O2', '-fobjc-arc', '-Wall', '-Wextra', '-Werror',
+        '-arch', 'arm64', '-mmacosx-version-min=13.0',
+        '-I' + str(root / 'package'),
+        '-I' + str(root / 'scripts'),
+        '-I' + str(source),
+        '-F' + str(source / 'stubs'),
+        '-framework', 'Foundation',
+        '-framework', 'IOKit',
+        '-framework', 'BiometricSupport',
+        '-framework', 'BiometricKit',
+        '-framework', 'CoreGraphics',
+        '-framework', 'AppKit',
+        daemon,
+        source / 'sheng_fpc_bridge.c',
+        '-o', out / 'sheng-biometricd',
+    )
 shutil.copy2(source / 'README.md', out / 'README.md')
 pagesize = os.environ.get('UNIXNU_PAGE_SIZE', '16384')
 if pagesize not in ('4096', '16384'):
