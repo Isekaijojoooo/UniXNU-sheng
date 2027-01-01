@@ -27,8 +27,12 @@ for name, expected in manifest['files'].items():
         raise SystemExit(f'Fingerprint TA identity mismatch: {name}')
     verified[name] = data
 if missing:
-    if os.environ.get('UNIXNU_REQUIRE_FINGERPRINT_TA') == '1':
-        raise SystemExit(f'Missing {missing[0]}: provide the stock signed TA from your sheng firmware dump; see drivers/NativeTouchID/README.md')
+    # UniXNU also invokes this script directly for runtime-only builds.
+    runtime = bool(os.environ.get('UNIXNU_DEVICE'))
+    optional = os.environ.get('UNIXNU_ALLOW_MISSING_FIRMWARE') == '1'
+    if os.environ.get('UNIXNU_REQUIRE_FINGERPRINT_TA') == '1' or (runtime and not optional):
+        raise SystemExit(f'Missing {", ".join(missing)}: prepare the signed TAs with scripts/download-sheng-firmware.py '
+                         'and scripts/extract-sheng-firmware.py before building the Touch ID runtime')
     (a.output / 'report.json').write_text(json.dumps(dict(
         staged=False, skipped_reason='proprietary fingerprint TAs not provided',
         directory=manifest['prefix'], firmware_prefix=manifest['prefix'],

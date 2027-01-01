@@ -22,8 +22,8 @@ Options:
   --uefi <path>           Path to uefi-sheng checkout (forwarded to unixnu).
   --init-data             Create a new installation Data seed if none exists (forwarded).
   --vendor-source <path>  Optional vendor firmware dump directory/image for extract-files.py.
-  --skip-extract          Skip extract-files.py and allow missing optional proprietary firmware
-                          (sets UNIXNU_ALLOW_MISSING_FIRMWARE=1 for clean OSS CI).
+  --skip-extract          Skip vendor and Touch ID firmware preparation for the runtime addon.
+                          Allow missing proprietary firmware for OSS builds.
   --dry-run               Print resolved paths, defconfig and command without building.
   -h, --help              Show this help text and exit.
 
@@ -280,6 +280,22 @@ if [ "$SKIP_EXTRACT" = 0 ] && [ -f "$DEVICE/scripts/extract-files.py" ]; then
     python3 "$DEVICE/scripts/extract-files.py" "$VENDOR_SOURCE" --device "$DEVICE"
   else
     python3 "$DEVICE/scripts/extract-files.py" --device "$DEVICE"
+  fi
+fi
+
+# The runtime addon is built before the firmware preflight. Populate its TA
+# cache first; the later preflight reuses the verified extraction record.
+if [ "$OS_ARG" = "macos-27" ] && [ "$SKIP_EXTRACT" = 0 ]; then
+  export UNIXNU_REQUIRE_FINGERPRINT_TA=1
+  PREPARE_TAS=1
+  for arg in "${RELEASE_ARGS[@]}"; do
+    case "$arg" in
+      --check|--skip-preflight) PREPARE_TAS=0; break ;;
+    esac
+  done
+  if [ "$PREPARE_TAS" = 1 ]; then
+    UNIXNU_DEVICE="$DEVICE" python3 "$DEVICE/scripts/download-sheng-firmware.py"
+    UNIXNU_DEVICE="$DEVICE" python3 "$DEVICE/scripts/extract-sheng-firmware.py" --delete-archive
   fi
 fi
 
