@@ -343,6 +343,20 @@ jobs:
           grep -q 'ShengBootASuccess.inc' drivers/ShengUfs/NativeUfs.cpp || printf '\n#include "../../package/ShengBootASuccess.inc"\n' >> drivers/ShengUfs/NativeUfs.cpp
           tail -3 drivers/ShengUfs/NativeUfs.cpp
 
+      - name: Apply upstream charging fixes (PR #385 battmgr variants, PR #294 WillSleep CHG_ONLY)
+        working-directory: device
+        run: |
+          set -e
+          curl -fsSL https://github.com/UniXNU/UniXNU-sheng/pull/385.diff -o /tmp/pr385.diff
+          curl -fsSL https://github.com/UniXNU/UniXNU-sheng/pull/294.diff -o /tmp/pr294.diff
+          git apply --check --include='package/*' --include='scripts/*' /tmp/pr385.diff
+          git apply --include='package/*' --include='scripts/*' /tmp/pr385.diff
+          git apply --check --include='package/*' /tmp/pr294.diff
+          git apply --include='package/*' /tmp/pr294.diff
+          grep -q 'batt-fw=' package/ShengBattery.cpp
+          grep -q 'forcePanelOff' package/ShengBattery.cpp
+          python3 scripts/check-battery-host.py
+
       - name: package
         working-directory: device
         env:
