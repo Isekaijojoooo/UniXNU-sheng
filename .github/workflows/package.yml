@@ -405,6 +405,12 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
 
+      - name: Build Sheng Awake for macOS
+        if: inputs.os == 'macos'
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+        run: bash device/package/ShengPowerAwake/build.sh "$WORK_DIR/ShengAwake-arm64.zip"
+
       - name: images
         uses: actions/upload-artifact@v4
         with:
@@ -416,3 +422,4 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/payload/payload.img
             ${{ steps.refs.outputs.work_dir }}/kernel/kernel.macho
             ${{ steps.refs.outputs.work_dir }}/package.manifest.json
+            ${{ steps.refs.outputs.work_dir }}/ShengAwake-arm64.zip

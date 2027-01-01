@@ -126,6 +126,14 @@ fastboot boot boot-8gb.img
 fastboot flash boot_a boot-8gb.img
 ```
 
+### 7. 菜单栏、远程登录与电源键（macOS 27.3）
+
+空闲时不显示固定的空白灵动岛，实时活动由系统显示在菜单栏。开机时只合并启动策略指定的服务，保留“远程登录”等其他开关的现有状态。
+
+已有安装请复用原来的 Data 种子，启动匹配的镜像，不要重新初始化 Data。从 macOS 构建产物中解压 `ShengAwake-arm64.zip`，把 `ShengAwake.app` 放进 `~/Applications`，用初始账户（UID 501）打开。需要每次登录自动运行时，将它加入登录项。也可在 macOS 上单独构建：`bash package/ShengPowerAwake/build.sh ShengAwake-arm64.zip`。
+
+应用运行时，短按电源键熄屏，再按一次亮屏。背光关闭后，触摸屏幕不会唤醒。需要保持后台运行时，在菜单栏咖啡杯中为当前电源选择 **保持后台在线**。电池模式在退出应用后重置。没有应用监听时，亮屏按键沿用原来的系统行为。需要整机睡眠时，选择苹果菜单 → 睡眠。
+
 ## 开发记录与许可证
 
 子系统记录见 [porting.toml](porting.toml)。采用 [BSD-2-Clause-Patent](LICENSE) 许可证。

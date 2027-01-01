@@ -146,6 +146,14 @@ fastboot boot boot-8gb.img
 fastboot flash boot_a boot-8gb.img
 ```
 
+### 7. Menu bar, Remote Login and the power button (macOS 27.3)
+
+The menu bar shows Live Activities without a permanent empty island. At boot, the board merges required launchd jobs into the existing settings, preserving overrides such as Remote Login.
+
+For an existing installation, reuse its original Data seed and boot the matching image without initializing Data. Extract `ShengAwake-arm64.zip` from the macOS artifacts, move `ShengAwake.app` to `~/Applications` and open it as the original setup user (UID 501). Add it to Login Items if you want it to run at sign-in. To build it separately on macOS, run `bash package/ShengPowerAwake/build.sh ShengAwake-arm64.zip`.
+
+While the app is running, tap the power button to turn off the display, then tap again to wake it. Touch input stays suspended while the backlight is off. In the coffee-cup menu, select **保持后台在线** for the current power source to request background operation. Battery mode resets when the app exits. Without a listener, a lit screen uses the native power-button behavior. Use Apple menu → Sleep for system sleep.
+
 ## Record and License
 
 See [porting.toml](porting.toml) for subsystem records. Licensed under [BSD-2-Clause-Patent](LICENSE).

@@ -483,6 +483,27 @@ SYSCTL_PROC(_kern, OID_AUTO, unixnu_fp_calls, CTLTYPE_STRING | CTLFLAG_RD | CTLF
             d_fp_calls);
 #endif
 
+#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
+// A size query or an ordinary sysctl dump must never arm or block the key.
+extern int sheng_wait_display_tap(void) __attribute__((weak_import));
+static int unixnu_display_tap SYSCTL_HANDLER_ARGS {
+#pragma unused(oidp, arg1, arg2)
+  if (!&sheng_wait_display_tap) return ENOTSUP;
+  if (req->newptr || kauth_cred_getuid(kauth_cred_get()) != 501) return EPERM;
+  uint64_t event = 0;
+  if (req->oldptr) {
+    if (req->oldlen != sizeof(event)) return EINVAL;
+    int state = sheng_wait_display_tap();
+    if (state < 0) return EBUSY;
+    event = (uint64_t)state;
+  }
+  return SYSCTL_OUT(req, &event, sizeof(event));
+}
+static const char d_tap[] BDE_DC = "Wait for a display-only power tap";
+SYSCTL_PROC(_kern, OID_AUTO, unixnu_display_tap, CTLTYPE_OPAQUE | CTLFLAG_RD | CTLFLAG_LOCKED | CTLFLAG_MASKED,
+            NULL, 0, unixnu_display_tap, "S", d_tap);
+#endif
+
 // Read-only live battery, charger and MiPPS auth counters (ShengBattery.cpp); reading never touches hardware or blocks.
 // Read with `sysctl -n kern.unixnu_charger_diag`.
 extern volatile int32_t native_battery_stats[16] __attribute__((weak_import));
